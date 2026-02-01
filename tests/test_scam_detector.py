@@ -29,3 +29,30 @@ def test_score_never_passes_100_and_signs_are_explained():
     result = analyse("Police case! Share your OTP and PIN immediately, install AnyDesk, buy gift cards, don't tell anyone")
     assert result["score"] == 100
     assert all(sign["why"] and sign["words"] for sign in result["signs"])
+
+
+def test_hindi_script():
+    assert analyse("आपका खाता बंद हो जाएगा, तुरंत ओटीपी बताइए")["verdict"] == "Likely a scam"
+    assert analyse("आप डिजिटल अरेस्ट में हैं")["verdict"] == "Likely a scam"
+    assert analyse("अपना ओटीपी किसी को न बताएं।")["score"] == 0
+    assert analyse("कल दोपहर को खाने पर मिलते हैं")["score"] == 0
+
+
+def test_a_sign_is_counted_once_in_mixed_messages():
+    names = [sign["name"] for sign in analyse("Share your OTP now. ओटीपी बताइए")["signs"]]
+    assert names.count("Asks for a secret code") == 1
+
+
+@pytest.mark.parametrize("text,sign", [
+    ("Scan this QR code to receive your cashback", "Pay to receive money"),
+    ("For the refund please enter your UPI PIN", "Pay to receive money"),
+    ("Your son had an accident, send money", "Relative in trouble"),
+    ("Hi mum, I lost my phone, this is urgent", "Relative in trouble"),
+])
+def test_refund_and_family_tricks(text, sign):
+    assert sign in [found["name"] for found in analyse(text)["signs"]]
+
+
+@pytest.mark.parametrize("text", ["Scan the menu at the table", "Your refund was sent on Monday", "Your son is waiting at school"])
+def test_everyday_words_are_not_signs(text):
+    assert analyse(text)["score"] == 0

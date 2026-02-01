@@ -17,8 +17,9 @@ Scam callers pretend to be a bank, the police or a courier and create panic. Peo
 
 - Paste a message or upload a recording (WAV, AIFF or FLAC)
 - Score from 0 to 100 with each warning sign and the words that caused it
-- Knows common signs in English and in Hindi written in Latin letters
+- Knows common signs in English, in Hindi and in Hindi written in Latin letters
 - Does not count warnings such as "never share your OTP"
+- Knows the refund trick with QR codes and the "relative in trouble" call
 - Compares a face on an ID with a photo
 
 ## Built with

@@ -21,23 +21,40 @@ SIGNALS = [
      r"\b(calling|speaking|bol rah[ae]|on behalf|this is)\b.{0,40}\b(bank|cbi|rbi|reserve bank|income tax|microsoft|police|trai|customs|courier)\b"),
     ("Pressure to hurry", 15, "A real company lets you think and call back.",
      r"\b(immediately|urgent(ly)?|right now|within \d+ (minutes?|hours?)|last chance|final warning|jaldi|turant|act now)\b"),
+    ("Pay to receive money", 40, "You never need a QR code or your UPI PIN to receive money.",
+     r"\b(scan|qr code|upi pin|collect request)\b.{0,60}\b(receive|refund|cashback|credited?|get your money)\b|\b(receive|refund|cashback)\b.{0,60}\b(scan|qr code|upi pin|collect request)\b"),
+    ("Relative in trouble", 30, "Hang up and call the person on the number you already have.",
+     r"\b(your (son|daughter|brother|sister|husband|wife|father|mother)|this is my new number|lost my phone)\b.{0,80}\b(accident|hospital|arrested|police|money|urgent(ly)?|kidnapped)\b"),
     ("Asks for secrecy", 25, "Being told not to tell anyone is a strong warning sign.",
      r"\b(do(n't| not) (tell|inform|disconnect|hang up)|keep (this|it) (a )?(secret|confidential)|kisi ko mat bata)\b"),
     ("Contains a link", 10, "Do not open links from people you do not know.",
      r"https?://|\b(bit\.ly|tinyurl)\b|\bclick (on )?(the|this) link\b"),
 ]
+# Hindi in its own script. \b does not work next to vowel signs, so these patterns do without it.
+HINDI = [
+    ("Asks for a secret code", 45, "Banks and companies never ask for an OTP, PIN, CVV or password.",
+     r"(ओटीपी|otp|पिन|पासवर्ड|सीवीवी).{0,30}(बता|भेज|दीजिए|शेयर)"),
+    ("Digital arrest", 60, "There is no such thing in law. Hang up and call the cyber crime helpline on 1930.",
+     r"डिजिटल अरेस्ट"),
+    ("Account will be blocked", 25, "Fear of losing an account is used to stop you from checking.",
+     r"(खाता|कार्ड|सिम|केवाईसी|बिजली).{0,40}(बंद|ब्लॉक|कट)"),
+    ("Prize or easy money", 30, "You cannot win a draw you never entered.", r"लॉटरी|इनाम|जैकपॉट"),
+    ("Pressure to hurry", 15, "A real company lets you think and call back.", r"तुरंत|जल्दी|अभी के अभी"),
+]
 # Advice such as "never share your OTP" must not count against the bank that sends it
 WARNING = re.compile(r"\b(never|do not|don't|please don't)\s+(ever\s+)?(share|tell|give|send|disclose|reveal)\b[^.!?]*", re.I)
-PATTERNS = [(name, points, why, re.compile(pattern, re.I)) for name, points, why, pattern in SIGNALS]
+PATTERNS = [(name, points, why, re.compile(pattern, re.I)) for name, points, why, pattern in SIGNALS + HINDI]
 
 
 def analyse(text):
     """Return a score from 0 to 100, a verdict, and the signs that were found."""
     cleaned = WARNING.sub(" ", text.replace("\u2019", "'"))
+    # In Hindi the refusal comes last: "OTP kisi ko na bataye"
+    cleaned = re.sub(r"[^।.!?]*(किसी को|कभी)[^।.!?]*(न|ना|मत|नहीं)\s[^।.!?]*", " ", cleaned)
     found = []
     for name, points, why, pattern in PATTERNS:
         match = pattern.search(cleaned)
-        if match:
+        if match and all(sign["name"] != name for sign in found):
             found.append({"name": name, "points": points, "why": why, "words": match.group(0).strip()})
     score = min(100, sum(sign["points"] for sign in found))
     verdict = "Likely a scam" if score >= 50 else "Suspicious" if score >= 25 else "No clear warning signs"
