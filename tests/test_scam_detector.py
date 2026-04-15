@@ -56,3 +56,9 @@ def test_refund_and_family_tricks(text, sign):
 @pytest.mark.parametrize("text", ["Scan the menu at the table", "Your refund was sent on Monday", "Your son is waiting at school"])
 def test_everyday_words_are_not_signs(text):
     assert analyse(text)["score"] == 0
+
+
+def test_every_verdict_has_next_steps():
+    assert "1930" in " ".join(analyse("You are under digital arrest")["steps"])
+    assert "official website" in " ".join(analyse("You won the lottery")["steps"])
+    assert analyse("Hello")["steps"]

@@ -258,7 +258,16 @@
                     item.textContent = `${sign.name}: "${sign.words}". ${sign.why}`;
                     signs.append(item);
                 }
-                box.replaceChildren(verdict, signs);
+                const steps = document.createElement('ol');
+                steps.className = 'signs';
+                for (const step of result.steps) {
+                    const item = document.createElement('li');
+                    item.textContent = step;
+                    steps.append(item);
+                }
+                const next = document.createElement('h4');
+                next.textContent = 'What to do';
+                box.replaceChildren(verdict, signs, next, steps);
                 if (!text) box.append(`What was heard: ${result.transcription}`);
             } catch (error) {
                 box.textContent = 'Error: ' + error.message;

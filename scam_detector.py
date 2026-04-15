@@ -46,6 +46,20 @@ WARNING = re.compile(r"\b(never|do not|don't|please don't)\s+(ever\s+)?(share|te
 PATTERNS = [(name, points, why, re.compile(pattern, re.I)) for name, points, why, pattern in SIGNALS + HINDI]
 
 
+STEPS = {
+    "Likely a scam": [
+        "End the call or do not answer the message.",
+        "Do not pay, do not open links and do not share any code.",
+        "If money is already gone, call the cyber crime helpline 1930 at once and report it on cybercrime.gov.in.",
+    ],
+    "Suspicious": [
+        "Do not use the number or link from this message.",
+        "Contact the company with the number on its official website or on your card.",
+    ],
+    "No clear warning signs": ["This check only knows common signs. If something feels wrong, ask somebody you trust."],
+}
+
+
 def analyse(text):
     """Return a score from 0 to 100, a verdict, and the signs that were found."""
     cleaned = WARNING.sub(" ", text.replace("\u2019", "'"))
@@ -58,4 +72,4 @@ def analyse(text):
             found.append({"name": name, "points": points, "why": why, "words": match.group(0).strip()})
     score = min(100, sum(sign["points"] for sign in found))
     verdict = "Likely a scam" if score >= 50 else "Suspicious" if score >= 25 else "No clear warning signs"
-    return {"score": score, "verdict": verdict, "signs": found}
+    return {"score": score, "verdict": verdict, "signs": found, "steps": STEPS[verdict]}
