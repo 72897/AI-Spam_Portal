@@ -268,6 +268,18 @@
                 const next = document.createElement('h4');
                 next.textContent = 'What to do';
                 box.replaceChildren(verdict, signs, next, steps);
+                const copy = document.createElement('button');
+                copy.textContent = 'Copy result';
+                copy.addEventListener('click', async () => {
+                    const lines = [verdict.textContent, ...result.signs.map((sign) => `- ${sign.name}: ${sign.why}`), ...result.steps];
+                    try {
+                        await navigator.clipboard.writeText(lines.join('\n'));
+                        copy.textContent = 'Copied';
+                    } catch {
+                        copy.textContent = 'Copying was not allowed';
+                    }
+                });
+                box.append(copy);
                 if (!text) box.append(`What was heard: ${result.transcription}`);
             } catch (error) {
                 box.textContent = 'Error: ' + error.message;
