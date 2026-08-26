@@ -1,6 +1,6 @@
 """Scores the words of a call or message against signs that scam calls have in common."""
 import re
-
+import sys
 # name, points, explanation, pattern. English and common Hindi in Latin letters.
 SIGNALS = [
     ("Asks for a secret code", 45, "Banks and companies never ask for an OTP, PIN, CVV or password.",
@@ -73,3 +73,16 @@ def analyse(text):
     score = min(100, sum(sign["points"] for sign in found))
     verdict = "Likely a scam" if score >= 50 else "Suspicious" if score >= 25 else "No clear warning signs"
     return {"score": score, "verdict": verdict, "signs": found, "steps": STEPS[verdict]}
+
+
+def main(words):
+    text = " ".join(words) or sys.stdin.read()
+    result = analyse(text)
+    print(f"{result['verdict']} ({result['score']} out of 100)")
+    for sign in result["signs"]:
+        print(f"- {sign['name']}: \"{sign['words']}\". {sign['why']}")
+    return 1 if result["score"] >= 25 else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

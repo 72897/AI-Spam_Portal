@@ -22,6 +22,7 @@ Scam callers pretend to be a bank, the police or a courier and create panic. Peo
 - Does not count warnings such as "never share your OTP"
 - Knows the refund trick with QR codes and the "relative in trouble" call
 - Compares a face on an ID with a photo
+- Works without the website too: `python scam_detector.py "Share your OTP"`
 
 ## Built with
 

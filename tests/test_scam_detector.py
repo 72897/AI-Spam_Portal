@@ -1,6 +1,6 @@
 import pytest
 
-from scam_detector import analyse
+from scam_detector import analyse, main
 
 
 @pytest.mark.parametrize("text", [
@@ -62,3 +62,9 @@ def test_every_verdict_has_next_steps():
     assert "1930" in " ".join(analyse("You are under digital arrest")["steps"])
     assert "official website" in " ".join(analyse("You won the lottery")["steps"])
     assert analyse("Hello")["steps"]
+
+
+def test_command_line(capsys):
+    assert main(["You", "won", "the", "lottery"]) == 1
+    assert "Prize or easy money" in capsys.readouterr().out
+    assert main(["Hello"]) == 0
