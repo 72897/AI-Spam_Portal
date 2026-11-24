@@ -68,3 +68,31 @@ def test_command_line(capsys):
     assert main(["You", "won", "the", "lottery"]) == 1
     assert "Prize or easy money" in capsys.readouterr().out
     assert main(["Hello"]) == 0
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Part time job, earn 5000 per day, message on Telegram", True),
+    ("Like YouTube videos and get paid daily", True),
+    ("I found a part time job at the library", False),
+    ("Please review the product page before Friday", False),
+])
+def test_job_offers(text, expected):
+    assert ("Fake job offer" in [sign["name"] for sign in analyse(text)["signs"]]) is expected
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Your parcel contains illegal items", True),
+    ("Your package is on hold, please update your address", True),
+    ("Your parcel was left with your neighbour", False),
+])
+def test_parcels(text, expected):
+    assert ("Parcel trick" in [sign["name"] for sign in analyse(text)["signs"]]) is expected
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Pay the loan today or we send your photos to all your contacts", True),
+    ("We will share your video with your family unless you send money", True),
+    ("I will send the photos to the family after the trip", False),
+])
+def test_threats(text, expected):
+    assert ("Threat to shame you" in [sign["name"] for sign in analyse(text)["signs"]]) is expected
