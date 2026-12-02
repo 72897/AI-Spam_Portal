@@ -96,3 +96,10 @@ def test_parcels(text, expected):
 ])
 def test_threats(text, expected):
     assert ("Threat to shame you" in [sign["name"] for sign in analyse(text)["signs"]]) is expected
+
+
+def test_a_dangerous_link_raises_the_score():
+    result = analyse("Dear customer, update your KYC at https://sbi-kyc.xyz/now")
+    assert result["score"] >= 25
+    assert "Dangerous link" in [sign["name"] for sign in result["signs"]]
+    assert "Dangerous link" not in [sign["name"] for sign in analyse("Our menu: https://example.com")["signs"]]

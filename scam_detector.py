@@ -1,6 +1,8 @@
 """Scores the words of a call or message against signs that scam calls have in common."""
 import re
 import sys
+
+from links import dangerous_links
 # name, points, explanation, pattern. English and common Hindi in Latin letters.
 SIGNALS = [
     ("Asks for a secret code", 45, "Banks and companies never ask for an OTP, PIN, CVV or password.",
@@ -76,6 +78,8 @@ def analyse(text):
         match = pattern.search(cleaned)
         if match and all(sign["name"] != name for sign in found):
             found.append({"name": name, "points": points, "why": why, "words": match.group(0).strip()})
+    for link, reason in dangerous_links(text)[:1]:
+        found.append({"name": "Dangerous link", "points": 30, "why": reason, "words": link})
     score = min(100, sum(sign["points"] for sign in found))
     verdict = "Likely a scam" if score >= 50 else "Suspicious" if score >= 25 else "No clear warning signs"
     return {"score": score, "verdict": verdict, "signs": found, "steps": STEPS[verdict]}
