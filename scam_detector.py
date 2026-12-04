@@ -1,0 +1,44 @@
+"""Scores the words of a call or message against signs that scam calls have in common."""
+import re
+
+# name, points, explanation, pattern. English and common Hindi in Latin letters.
+SIGNALS = [
+    ("Asks for a secret code", 45, "Banks and companies never ask for an OTP, PIN, CVV or password.",
+     r"\b(share|tell|give|send|confirm|read|provide|batao|bataiye|bata do|bhejo)\b.{0,40}\b(otp|o t p|one[- ]time (password|code)|pin|cvv|password|verification code)\b|\b(otp|pin|cvv|password)\b.{0,30}\b(batao|bataiye|bata do|bhejo|share|tell me)\b"),
+    ("Remote access app", 40, "Screen sharing apps let a caller control your phone.",
+     r"\b(any ?desk|team ?viewer|quick ?support|screen shar(e|ing)|rust ?desk)\b"),
+    ("Threat of arrest", 40, "Police and courts do not arrest people over the phone or on a video call.",
+     r"\b(arrest warrant|arrested|police case|legal action|money laundering|court case|narcotics)\b"),
+    ("Digital arrest", 60, "There is no such thing in law. Hang up and call the cyber crime helpline on 1930.",
+     r"\bdigital(ly)? arrest(ed)?\b"),
+    ("Unusual payment", 35, "Gift cards, crypto and safe accounts are how scammers move money.",
+     r"\b(gift cards?|bitcoin|crypto(currency)?|usdt|wire transfer|safe account|registration fee|processing fee|advance fee|refundable deposit)\b"),
+    ("Prize or easy money", 30, "You cannot win a draw you never entered.",
+     r"\b(lottery|lucky draw|you('ve| have)? won|prize money|jackpot|double your money|guaranteed (returns?|profit)|work from home.{0,30}(earn|income)|inaam)\b"),
+    ("Account will be blocked", 25, "Fear of losing an account is used to stop you from checking.",
+     r"\b(account|card|sim|number|kyc|electricity|connection|khata)\b.{0,40}\b(block(ed)?|suspend(ed)?|deactivated?|expired?|disconnect(ed)?|band ho)\b"),
+    ("Pretends to be an authority", 15, "Call back on the number printed on your card or the official website.",
+     r"\b(calling|speaking|bol rah[ae]|on behalf|this is)\b.{0,40}\b(bank|cbi|rbi|reserve bank|income tax|microsoft|police|trai|customs|courier)\b"),
+    ("Pressure to hurry", 15, "A real company lets you think and call back.",
+     r"\b(immediately|urgent(ly)?|right now|within \d+ (minutes?|hours?)|last chance|final warning|jaldi|turant|act now)\b"),
+    ("Asks for secrecy", 25, "Being told not to tell anyone is a strong warning sign.",
+     r"\b(do(n't| not) (tell|inform|disconnect|hang up)|keep (this|it) (a )?(secret|confidential)|kisi ko mat bata)\b"),
+    ("Contains a link", 10, "Do not open links from people you do not know.",
+     r"https?://|\b(bit\.ly|tinyurl)\b|\bclick (on )?(the|this) link\b"),
+]
+# Advice such as "never share your OTP" must not count against the bank that sends it
+WARNING = re.compile(r"\b(never|do not|don't|please don't)\s+(ever\s+)?(share|tell|give|send|disclose|reveal)\b[^.!?]*", re.I)
+PATTERNS = [(name, points, why, re.compile(pattern, re.I)) for name, points, why, pattern in SIGNALS]
+
+
+def analyse(text):
+    """Return a score from 0 to 100, a verdict, and the signs that were found."""
+    cleaned = WARNING.sub(" ", text.replace("\u2019", "'"))
+    found = []
+    for name, points, why, pattern in PATTERNS:
+        match = pattern.search(cleaned)
+        if match:
+            found.append({"name": name, "points": points, "why": why, "words": match.group(0).strip()})
+    score = min(100, sum(sign["points"] for sign in found))
+    verdict = "Likely a scam" if score >= 50 else "Suspicious" if score >= 25 else "No clear warning signs"
+    return {"score": score, "verdict": verdict, "signs": found}
