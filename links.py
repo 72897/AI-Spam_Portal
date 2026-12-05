@@ -46,3 +46,12 @@ def dangerous_links(text):
     """List (link, reason) for every link that looks dangerous."""
     found = [(link.rstrip(".,;)"), check_link(link)) for link in LINK.findall(text)]
     return [(link, reason) for link, reason in found if reason]
+
+
+def contacts(text):
+    """Phone numbers and UPI addresses, which the helpline asks for in a report."""
+    phones = re.findall(r"(?<!\d)(?:\+?91[\s-]?|0)?([6-9]\d{4}[\s-]?\d{5})(?!\d)", text)
+    # An email address goes on with a dot and more letters after the name, a UPI address does not
+    upi = re.findall(r"\b([\w.-]{2,}@[a-z]{2,})\b(?!\.[a-z])", text, re.I)
+    clean = [re.sub(r"[\s-]", "", phone) for phone in phones]
+    return {"phones": list(dict.fromkeys(clean)), "upi": list(dict.fromkeys(item.lower() for item in upi))}

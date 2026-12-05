@@ -2,7 +2,7 @@
 import re
 import sys
 
-from links import dangerous_links
+from links import contacts, dangerous_links
 # name, points, explanation, pattern. English and common Hindi in Latin letters.
 SIGNALS = [
     ("Asks for a secret code", 45, "Banks and companies never ask for an OTP, PIN, CVV or password.",
@@ -82,7 +82,7 @@ def analyse(text):
         found.append({"name": "Dangerous link", "points": 30, "why": reason, "words": link})
     score = min(100, sum(sign["points"] for sign in found))
     verdict = "Likely a scam" if score >= 50 else "Suspicious" if score >= 25 else "No clear warning signs"
-    return {"score": score, "verdict": verdict, "signs": found, "steps": STEPS[verdict]}
+    return {"score": score, "verdict": verdict, "signs": found, "steps": STEPS[verdict], "contacts": contacts(text)}
 
 
 def main(words):

@@ -103,3 +103,7 @@ def test_a_dangerous_link_raises_the_score():
     assert result["score"] >= 25
     assert "Dangerous link" in [sign["name"] for sign in result["signs"]]
     assert "Dangerous link" not in [sign["name"] for sign in analyse("Our menu: https://example.com")["signs"]]
+
+
+def test_the_result_names_contacts():
+    assert analyse("Pay to help@okaxis now")["contacts"]["upi"] == ["help@okaxis"]

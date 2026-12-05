@@ -268,6 +268,12 @@
                 const next = document.createElement('h4');
                 next.textContent = 'What to do';
                 box.replaceChildren(verdict, signs, next, steps);
+                const report = [...result.contacts.phones, ...result.contacts.upi];
+                if (result.score >= 25 && report.length) {
+                    const line = document.createElement('p');
+                    line.textContent = `Name these when you report it: ${report.join(', ')}`;
+                    box.append(line);
+                }
                 const copy = document.createElement('button');
                 copy.textContent = 'Copy result';
                 copy.addEventListener('click', async () => {
