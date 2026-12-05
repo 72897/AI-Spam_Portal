@@ -20,6 +20,9 @@ Scam callers pretend to be a bank, the police or a courier and create panic. Peo
 - Clear next steps for every result, with the helpline number
 - Knows common signs in English, in Hindi and in Hindi written in Latin letters
 - Does not count warnings such as "never share your OTP"
+- Finds links that hide where they lead, without opening them
+- Lists phone numbers and UPI addresses for a report
+- Knows fake job offers, parcel tricks and threats of loan apps
 - Knows the refund trick with QR codes and the "relative in trouble" call
 - Compares a face on an ID with a photo
 - Works without the website too: `python scam_detector.py "Share your OTP"`
