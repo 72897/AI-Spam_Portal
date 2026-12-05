@@ -189,7 +189,8 @@
         <section id="spam-detection">
             <h2>Spam Detection</h2>
             <p><label for="messageText">Paste a message, or what the caller said</label></p>
-            <textarea id="messageText" rows="5" maxlength="10000"></textarea>
+            <textarea id="messageText" rows="5" maxlength="10000" aria-describedby="messageLeft"></textarea>
+            <p id="messageLeft"></p>
             <p>or upload a recording (WAV, AIFF or FLAC)</p>
 
             <label for="audioFile" class="upload-label">Choose File</label>
@@ -225,6 +226,11 @@
     <script>
         document.getElementById('audioFile').addEventListener('change', (event) => {
             document.getElementById('audioName').textContent = event.target.files[0]?.name ?? '';
+        });
+
+        document.getElementById('messageText').addEventListener('input', ({ target }) => {
+            const left = target.maxLength - target.value.length;
+            document.getElementById('messageLeft').textContent = left < 1000 ? `${left} characters left` : '';
         });
 
         async function detectSpam() {
