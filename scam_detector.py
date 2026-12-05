@@ -1,4 +1,5 @@
 """Scores the words of a call or message against signs that scam calls have in common."""
+import json
 import re
 import sys
 
@@ -86,8 +87,12 @@ def analyse(text):
 
 
 def main(words):
-    text = " ".join(words) or sys.stdin.read()
+    as_json = "--json" in words
+    text = " ".join(word for word in words if word != "--json") or sys.stdin.read()
     result = analyse(text)
+    if as_json:
+        print(json.dumps(result, ensure_ascii=True))
+        return 1 if result["score"] >= 25 else 0
     print(f"{result['verdict']} ({result['score']} out of 100)")
     for sign in result["signs"]:
         print(f"- {sign['name']}: \"{sign['words']}\". {sign['why']}")

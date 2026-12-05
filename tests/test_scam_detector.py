@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from scam_detector import analyse, main
@@ -107,3 +109,8 @@ def test_a_dangerous_link_raises_the_score():
 
 def test_the_result_names_contacts():
     assert analyse("Pay to help@okaxis now")["contacts"]["upi"] == ["help@okaxis"]
+
+
+def test_json_output(capsys):
+    assert main(["--json", "You won the lottery"]) == 1
+    assert json.loads(capsys.readouterr().out)["verdict"] == "Suspicious"
