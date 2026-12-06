@@ -141,6 +141,27 @@
             background-color: #218838;
             transform: scale(1.05);
         }
+        textarea {
+            width: min(600px, 90%);
+            box-sizing: border-box;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #555;
+            background: #181818;
+            color: #fff;
+            font: inherit;
+        }
+
+        .signs {
+            max-width: 600px;
+            margin: 0 auto 20px;
+            text-align: left;
+        }
+
+        .navbar {
+            box-sizing: border-box;
+            flex-wrap: wrap;
+        }
     </style>
 </head>
 
@@ -150,7 +171,6 @@
         <nav>
             <a href="#hero">Home</a>
             <a href="#spam-detection">Spam Detection</a>
-            <a href="#deepfake-detection">Deepfake Detection</a>
             <a href="#vkyc-verification">VKYC Verification</a>
             <a href="#about">About</a>
         </nav>
@@ -159,31 +179,25 @@
 
     <section id="hero" class="hero">
         <h1>Secure Your App with <span style="color: #4a00e0;">AI Fraud Detection</span></h1>
-        <p>Detect spam, deepfakes, and fraudulent activities with cutting-edge AI solutions. Make the digital world
-            safer.</p>
+        <p>Check a suspicious call or message for the signs of a scam, and compare two face photos.</p>
         <div>
             <a href="#spam-detection" class="btn">Get Started</a>
         </div>
-        <p>Revolutionizing fraud detection since 2023</p>
     </section>
 
     <main>
         <section id="spam-detection">
             <h2>Spam Detection</h2>
+            <p><label for="messageText">Paste a message, or what the caller said</label></p>
+            <textarea id="messageText" rows="5" maxlength="10000"></textarea>
+            <p>or upload a recording (WAV, AIFF or FLAC)</p>
 
             <label for="audioFile" class="upload-label">Choose File</label>
             <input type="file" id="audioFile" accept=".wav,.aiff,.aif,.flac">
 
             <button class="upload-btn" onclick="detectSpam()">Detect Spam</button>
-            <p id="spamResult"></p>
-        </section>
-
-        <section id="deepfake-detection">
-            <h2>Deepfake Detection</h2>
-            <label for="videoFile" class="upload-label">Choose File</label>
-            <input type="file" id="videoFile" accept="video/*">
-            <button class="upload-btn" onclick="detectDeepfake()">Detect Deepfake</button>
-            <p id="deepfakeResult"></p>
+            <p id="audioName"></p>
+            <div id="spamResult" aria-live="polite"></div>
         </section>
 
         <section id="vkyc-verification">
@@ -198,8 +212,7 @@
 
         <section id="about">
             <h2>About</h2>
-            <p>We provide state-of-the-art AI solutions to detect fraud and secure online platforms. Our mission is to
-                create a safer digital ecosystem for everyone.</p>
+            <p>The scam check looks for patterns that scam calls share. It can miss a scam or warn about a real call, so when in doubt hang up and call the official number.</p>
         </section>
     </main>
 
@@ -210,47 +223,45 @@
     </footer>
 
     <script>
+        document.getElementById('audioFile').addEventListener('change', (event) => {
+            document.getElementById('audioName').textContent = event.target.files[0]?.name ?? '';
+        });
+
         async function detectSpam() {
-            let audio = document.getElementById('audioFile').files[0];
-            if (!audio) {
-                document.getElementById('spamResult').innerText = "Please upload an audio file.";
+            const box = document.getElementById('spamResult');
+            const text = document.getElementById('messageText').value.trim();
+            const audio = document.getElementById('audioFile').files[0];
+            if (!text && !audio) {
+                box.textContent = 'Paste a message or choose a recording first.';
                 return;
             }
 
-            let formData = new FormData();
-            formData.append('audio', audio);
+            const formData = new FormData();
+            if (text) formData.append('text', text);
+            else formData.append('audio', audio);
+            box.textContent = 'Checking...';
 
             try {
-                let response = await fetch('/detect_spam', {
-                    method: 'POST',
-                    body: formData
-                });
-                let result = await response.json();
-                document.getElementById('spamResult').innerText = result.error || "Transcription: " + result.transcription;
+                const response = await fetch('/detect_spam', { method: 'POST', body: formData });
+                const result = await response.json();
+                if (result.error) {
+                    box.textContent = result.error;
+                    return;
+                }
+                const verdict = document.createElement('h3');
+                verdict.textContent = `${result.verdict} (${result.score} out of 100)`;
+                verdict.style.color = result.score >= 50 ? '#ff6b6b' : result.score >= 25 ? '#ffd166' : '#51cf66';
+                const signs = document.createElement('ul');
+                signs.className = 'signs';
+                for (const sign of result.signs) {
+                    const item = document.createElement('li');
+                    item.textContent = `${sign.name}: "${sign.words}". ${sign.why}`;
+                    signs.append(item);
+                }
+                box.replaceChildren(verdict, signs);
+                if (!text) box.append(`What was heard: ${result.transcription}`);
             } catch (error) {
-                document.getElementById('spamResult').innerText = "Error: " + error.message;
-            }
-        }
-
-        async function detectDeepfake() {
-            let video = document.getElementById('videoFile').files[0];
-            if (!video) {
-                document.getElementById('deepfakeResult').innerText = "Please upload a video file.";
-                return;
-            }
-
-            let formData = new FormData();
-            formData.append('video', video);
-
-            try {
-                let response = await fetch('/detect_deepfake', {
-                    method: 'POST',
-                    body: formData
-                });
-                let result = await response.json();
-                document.getElementById('deepfakeResult').innerText = result.error || "Result: " + result.result;
-            } catch (error) {
-                document.getElementById('deepfakeResult').innerText = "Error: " + error.message;
+                box.textContent = 'Error: ' + error.message;
             }
         }
 

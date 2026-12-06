@@ -1,12 +1,16 @@
 from flask import Flask, request, render_template, jsonify
-import face_recognition
+from scam_detector import analyse
 import speech_recognition as sr
 import os
 import tempfile
 
 app = Flask(__name__)
+app.config['MAX_CONTENT_LENGTH'] = 25 * 1024 * 1024
 
 def verify_faces(image1_path, image2_path):
+    # Loaded here, so the scam checker also runs on computers without dlib
+    import face_recognition
+
     img1 = face_recognition.load_image_file(image1_path)
     img2 = face_recognition.load_image_file(image2_path)
 
@@ -15,7 +19,8 @@ def verify_faces(image1_path, image2_path):
 
     if len(encodings1) > 0 and len(encodings2) > 0:
         result = face_recognition.compare_faces([encodings1[0]], encodings2[0])
-        return "Match" if result[0] else "No Match"
+        distance = face_recognition.face_distance([encodings1[0]], encodings2[0])[0]
+        return f"{'Match' if result[0] else 'No Match'} (difference {distance:.2f}, below 0.60 counts as a match)"
     return "No Face Detected"
 
 def recognize_speech(audio_file):
@@ -24,11 +29,11 @@ def recognize_speech(audio_file):
         audio_data = recognizer.record(source)
     try:
         text = recognizer.recognize_google(audio_data)
-        return text
+        return text, None
     except sr.UnknownValueError:
-        return "Speech not recognized"
+        return None, "No speech could be understood in this recording"
     except sr.RequestError:
-        return "API error"
+        return None, "The speech service could not be reached. Paste the words instead"
 
 @app.route('/')
 def home():
@@ -54,6 +59,8 @@ def verify_face():
         paths.append(save_upload(id_image))
         paths.append(save_upload(live_image))
         result = verify_faces(*paths)
+    except ImportError:
+        return jsonify({'error': 'Face matching needs the face_recognition package on the server'}), 501
     except OSError:
         return jsonify({'error': 'Please upload valid image files'}), 400
     finally:
@@ -63,22 +70,24 @@ def verify_face():
 
 @app.route('/detect_spam', methods=['POST'])
 def detect_spam():
+    text = request.form.get('text', '').strip()
+    if text:
+        return jsonify({'transcription': text[:10000], **analyse(text[:10000])})
+
     audio = request.files.get('audio')
     if not audio:
-        return jsonify({'error': 'Please upload an audio file'}), 400
+        return jsonify({'error': 'Upload a recording or paste a message'}), 400
 
     path = save_upload(audio)
     try:
-        text = recognize_speech(path)
+        text, problem = recognize_speech(path)
     except ValueError:
         return jsonify({'error': 'Please upload a WAV, AIFF or FLAC file'}), 400
     finally:
         os.remove(path)
-    return jsonify({'transcription': text})
-
-@app.route('/detect_deepfake', methods=['POST'])
-def detect_deepfake():
-    return jsonify({'error': 'Deepfake detection is not available yet'}), 501
+    if problem:
+        return jsonify({'error': problem}), 422
+    return jsonify({'transcription': text, **analyse(text)})
 
 if __name__ == '__main__':
     app.run(debug=os.environ.get('FLASK_DEBUG') == '1')
