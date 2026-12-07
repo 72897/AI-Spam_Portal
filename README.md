@@ -1,16 +1,52 @@
-# AI-Spam_Portal
+# Scam call checker
 
-Flask app that transcribes call audio and checks whether two face photos match.
-Deepfake detection is shown on the page but not implemented yet.
+Checks a call recording or a message for the signs of a scam and explains each one. It can also compare two face photos.
 
-## Run it
+## The problem it solves
+
+Scam callers pretend to be a bank, the police or a courier and create panic. People share a code or install a screen sharing app before they have time to think.
+
+**What users run into**
+
+- "Digital arrest" and KYC calls sound official
+- A plain "spam" label does not say what is wrong
+- Checkers often know only English phrases
+- Real bank messages that say "never share your OTP" are marked as scams
+
+## Features
+
+- Paste a message or upload a recording (WAV, AIFF or FLAC)
+- Score from 0 to 100 with each warning sign and the words that caused it
+- Knows common signs in English and in Hindi written in Latin letters
+- Does not count warnings such as "never share your OTP"
+- Compares a face on an ID with a photo
+
+## Built with
+
+- Python and Flask
+- SpeechRecognition for turning calls into text
+- face_recognition for comparing photos
+- pytest
+
+## Run it locally
 
 ```bash
+git clone https://github.com/72897/AI-Spam_Portal.git
+cd AI-Spam_Portal
 python -m venv venv
-venv\Scripts\activate        # Linux/Mac: source venv/bin/activate
+venv\Scripts\activate        # Linux and Mac: source venv/bin/activate
 pip install -r requirements.txt
 python app.py
 ```
 
-Open http://localhost:5000. Audio must be WAV, AIFF or FLAC. `face_recognition`
-needs `dlib`, which requires CMake and a C++ compiler to install.
+Open http://localhost:5000. Tests: `pytest`
+
+`face_recognition` needs `dlib`, which needs CMake and a C++ compiler to install. The scam checker also works without it.
+
+## Good to know
+
+The score comes from written rules, not from a trained model. A low score does not prove that a call is safe. Recordings are sent to Google's speech service to be turned into text, and uploaded files are deleted after each check. In India, report fraud on 1930 or at [cybercrime.gov.in](https://cybercrime.gov.in).
+
+## Author
+
+Kunal Singh, [github.com/72897](https://github.com/72897)
