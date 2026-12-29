@@ -2,8 +2,10 @@
 import json
 import re
 import sys
+from functools import cache
 
 from links import contacts, dangerous_links
+from model import Model
 # name, points, explanation, pattern. English and common Hindi in Latin letters.
 SIGNALS = [
     ("Asks for a secret code", 45, "Banks and companies never ask for an OTP, PIN, CVV or password.",
@@ -69,6 +71,11 @@ STEPS = {
 }
 
 
+@cache
+def trained_model():
+    return Model()
+
+
 def analyse(text):
     """Return a score from 0 to 100, a verdict, and the signs that were found."""
     cleaned = WARNING.sub(" ", text.replace("\u2019", "'"))
@@ -81,9 +88,16 @@ def analyse(text):
             found.append({"name": name, "points": points, "why": why, "words": match.group(0).strip()})
     for link, reason in dangerous_links(text)[:1]:
         found.append({"name": "Dangerous link", "points": 30, "why": reason, "words": link})
+    # The rules explain a scam, the model also knows spam that no rule describes
+    # It reads the text without advice such as "never share your OTP", like the rules do
+    likely = trained_model().check(cleaned)
+    if likely is not None and likely >= 0.5:
+        words = ", ".join(word for word in trained_model().reasons(cleaned) if not word.startswith("<"))
+        found.append({"name": "Looks like known spam", "points": 25, "why": f"The trained model is {likely:.0%} sure.", "words": words})
     score = min(100, sum(sign["points"] for sign in found))
     verdict = "Likely a scam" if score >= 50 else "Suspicious" if score >= 25 else "No clear warning signs"
-    return {"score": score, "verdict": verdict, "signs": found, "steps": STEPS[verdict], "contacts": contacts(text)}
+    return {"score": score, "verdict": verdict, "signs": found, "steps": STEPS[verdict], "contacts": contacts(text),
+            "model": None if likely is None else round(likely, 3)}
 
 
 def main(words):
