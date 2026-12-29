@@ -161,7 +161,6 @@
         <h1>Secure Your App with <span style="color: #4a00e0;">AI Fraud Detection</span></h1>
         <p>Detect spam, deepfakes, and fraudulent activities with cutting-edge AI solutions. Make the digital world
             safer.</p>
-        <img src="ai-detection.png" alt="AI Detection Illustration">
         <div>
             <a href="#spam-detection" class="btn">Get Started</a>
         </div>
@@ -173,7 +172,7 @@
             <h2>Spam Detection</h2>
 
             <label for="audioFile" class="upload-label">Choose File</label>
-            <input type="file" id="audioFile">
+            <input type="file" id="audioFile" accept=".wav,.aiff,.aif,.flac">
 
             <button class="upload-btn" onclick="detectSpam()">Detect Spam</button>
             <p id="spamResult"></p>
@@ -181,18 +180,18 @@
 
         <section id="deepfake-detection">
             <h2>Deepfake Detection</h2>
-            <label for="audioFile" class="upload-label">Choose File</label>
-            <input type="file" id="audioFile">
+            <label for="videoFile" class="upload-label">Choose File</label>
+            <input type="file" id="videoFile" accept="video/*">
             <button class="upload-btn" onclick="detectDeepfake()">Detect Deepfake</button>
             <p id="deepfakeResult"></p>
         </section>
 
         <section id="vkyc-verification">
             <h2>VKYC Verification</h2>
-            <label for="audioFile" class="upload-label">Choose File 1 </label>
-            <label for="audioFile" class="upload-label">Choose File 2 </label>
-            <input type="file" id="idPhoto">
-            <input type="file" id="livePhoto">
+            <label for="idPhoto" class="upload-label">Choose ID photo</label>
+            <label for="livePhoto" class="upload-label">Choose live photo</label>
+            <input type="file" id="idPhoto" accept="image/*">
+            <input type="file" id="livePhoto" accept="image/*">
             <button class="upload-btn" onclick="verifyVKYC()">Verify VKYC</button>
             <p id="vkycResult"></p>
         </section>
@@ -227,7 +226,7 @@
                     body: formData
                 });
                 let result = await response.json();
-                document.getElementById('spamResult').innerText = "Result: " + result.result;
+                document.getElementById('spamResult').innerText = result.error || "Transcription: " + result.transcription;
             } catch (error) {
                 document.getElementById('spamResult').innerText = "Error: " + error.message;
             }
@@ -249,7 +248,7 @@
                     body: formData
                 });
                 let result = await response.json();
-                document.getElementById('deepfakeResult').innerText = "Result: " + result.result;
+                document.getElementById('deepfakeResult').innerText = result.error || "Result: " + result.result;
             } catch (error) {
                 document.getElementById('deepfakeResult').innerText = "Error: " + error.message;
             }
@@ -265,16 +264,16 @@
             }
 
             let formData = new FormData();
-            formData.append('id_photo', idPhoto);
-            formData.append('live_photo', livePhoto);
+            formData.append('id_image', idPhoto);
+            formData.append('live_image', livePhoto);
 
             try {
-                let response = await fetch('/verify_vkyc', {
+                let response = await fetch('/verify_face', {
                     method: 'POST',
                     body: formData
                 });
                 let result = await response.json();
-                document.getElementById('vkycResult').innerText = "Result: " + result.face_match;
+                document.getElementById('vkycResult').innerText = result.error || "Result: " + result.verification_result;
             } catch (error) {
                 document.getElementById('vkycResult').innerText = "Error: " + error.message;
             }

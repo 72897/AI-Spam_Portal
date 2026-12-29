@@ -1,8 +1,8 @@
 from flask import Flask, request, render_template, jsonify
 import face_recognition
 import speech_recognition as sr
-import cv2
 import os
+import tempfile
 
 app = Flask(__name__)
 
@@ -34,31 +34,51 @@ def recognize_speech(audio_file):
 def home():
     return render_template('index.html')
 
+def save_upload(upload):
+    # Every request gets its own temporary file, so users never see each other's uploads
+    suffix = os.path.splitext(upload.filename)[1]
+    handle, path = tempfile.mkstemp(suffix=suffix)
+    os.close(handle)
+    upload.save(path)
+    return path
+
 @app.route('/verify_face', methods=['POST'])
 def verify_face():
-    if 'id_image' not in request.files or 'live_image' not in request.files:
-        return jsonify({'error': 'Please upload both images'})
+    id_image = request.files.get('id_image')
+    live_image = request.files.get('live_image')
+    if not id_image or not live_image:
+        return jsonify({'error': 'Please upload both images'}), 400
 
-    id_image = request.files['id_image']
-    live_image = request.files['live_image']
-
-    id_image.save('static/id_image.jpg')
-    live_image.save('static/live_image.jpg')
-
-    result = verify_faces('static/id_image.jpg', 'static/live_image.jpg')
+    paths = []
+    try:
+        paths.append(save_upload(id_image))
+        paths.append(save_upload(live_image))
+        result = verify_faces(*paths)
+    except OSError:
+        return jsonify({'error': 'Please upload valid image files'}), 400
+    finally:
+        for path in paths:
+            os.remove(path)
     return jsonify({'verification_result': result})
 
 @app.route('/detect_spam', methods=['POST'])
 def detect_spam():
-    if 'audio' not in request.files:
-        return jsonify({'error': 'Please upload an audio file'})
+    audio = request.files.get('audio')
+    if not audio:
+        return jsonify({'error': 'Please upload an audio file'}), 400
 
-    audio = request.files['audio']
-    audio.save('static/audio.wav')
-
-    text = recognize_speech('static/audio.wav')
+    path = save_upload(audio)
+    try:
+        text = recognize_speech(path)
+    except ValueError:
+        return jsonify({'error': 'Please upload a WAV, AIFF or FLAC file'}), 400
+    finally:
+        os.remove(path)
     return jsonify({'transcription': text})
 
-if __name__ == '__main__':
+@app.route('/detect_deepfake', methods=['POST'])
+def detect_deepfake():
+    return jsonify({'error': 'Deepfake detection is not available yet'}), 501
 
-    app.run(debug=True)
+if __name__ == '__main__':
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1')
