@@ -1,2 +1,5 @@
 *.your-large-file-extension filter=lfs diff=lfs merge=lfs -text
 *.h5 filter=lfs diff=lfs merge=lfs -text
+# Not needed to use the app, so not in the ZIP download
+audio export-ignore
+images export-ignore

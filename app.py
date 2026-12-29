@@ -10,7 +10,7 @@ app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 25 * 1024 * 1024
 
 # Behind the proxy of a host, the address of the visitor is in a header
-if os.environ.get('VERCEL') or os.environ.get('TRUST_PROXY'):
+if os.environ.get('TRUST_PROXY'):
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 
 limiter = Limiter()

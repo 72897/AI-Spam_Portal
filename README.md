@@ -37,20 +37,45 @@ Scam callers pretend to be a bank, the police or a courier and create panic. Peo
 - Logistic regression written in plain Python, trained on 5,159 real messages
 - pytest
 
-## Run it locally
+## How to run it
 
-```bash
-git clone https://github.com/72897/AI-Spam_Portal.git
-cd AI-Spam_Portal
-python -m venv venv
-venv\Scripts\activate        # Linux and Mac: source venv/bin/activate
-pip install -r requirements.txt
-python app.py
-```
+1. Install [Python](https://www.python.org/downloads/) 3.10 or newer. On Windows, tick "Add python.exe to PATH" in the installer.
 
-Open http://localhost:5000. Tests: `pytest`
+2. On this page, click the green **Code** button, then **Download ZIP**. Extract the ZIP file.
 
-Matching faces is optional: `pip install -r requirements-face.txt`. It needs CMake and a C++ compiler, and it is not available on the Vercel version.
+3. Open the extracted folder. On Windows, click the address bar, type `cmd` and press Enter. A black window opens in this folder.
+
+4. Install the libraries. This takes about a minute.
+
+   Windows:
+
+   ```bat
+   python -m venv venv
+   venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
+
+   Linux and Mac:
+
+   ```bash
+   python3 -m venv venv
+   source venv/bin/activate
+   pip install -r requirements.txt
+   ```
+
+5. Start the app.
+
+   ```bash
+   python app.py
+   ```
+
+6. Open http://localhost:5000 in your browser.
+
+To stop the app, press Ctrl + C in the black window. Next time, open the black window in the folder again and only run `venv\Scripts\activate` (Linux and Mac: `source venv/bin/activate`) and the start command.
+
+Tests: `pip install pytest`, then `pytest`.
+
+Matching faces is optional: `pip install -r requirements-face.txt`. It needs CMake and a C++ compiler.
 
 ## The model
 
@@ -79,7 +104,7 @@ curl -X POST http://localhost:5000/api/v1/check -H "Content-Type: application/js
 | POST | `/api/v1/check` | Check `{"text": "..."}`, or up to 50 with `{"messages": ["...", "..."]}` |
 | GET | `/api/v1/model` | The measured quality of the model |
 
-There is no key. Each address can send 60 requests per minute. On a host with a proxy, set `TRUST_PROXY=1` so that visitors are counted separately (Vercel needs nothing). The page `/api` explains the answer.
+There is no key. Each address can send 60 requests per minute. On a host with a proxy, set `TRUST_PROXY=1` so that visitors are counted separately. The page `/api` explains the answer.
 
 ## Good to know
 
