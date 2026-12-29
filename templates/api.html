@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API - AI Fraud Detection</title>
+    <style>
+        body { margin: 0 auto; max-width: 760px; padding: 24px 16px; background: #0a0a0a; color: #fff; font: 16px/1.6 Poppins, system-ui, sans-serif; }
+        a { color: #a78bfa; }
+        pre { background: #181818; padding: 14px; border-radius: 8px; overflow-x: auto; }
+        textarea { width: 100%; box-sizing: border-box; padding: 12px; background: #181818; color: #fff; border: 1px solid #555; border-radius: 8px; font: inherit; }
+        button { padding: 10px 22px; border: 0; border-radius: 24px; background: #4a00e0; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+        td, th { text-align: left; padding: 4px 20px 4px 0; vertical-align: top; }
+    </style>
+</head>
+
+<body>
+    <p><a href="/">Back to the checker</a></p>
+    <h1>Check messages from your own app</h1>
+    <p>Send a message and get a score, the warning signs and the next steps. No key is needed. You can send 60 requests per minute. Nothing you send is stored.</p>
+    <pre id="example"></pre>
+    <p>Several at once: <code>{"messages": ["first", "second"]}</code>, up to 50.</p>
+
+    <h2>Try it</h2>
+    <label for="text">Message</label>
+    <textarea id="text" rows="3" maxlength="10000">Congratulations! You won a free prize. Call now to claim it.</textarea>
+    <p><button type="button" id="send">Send</button></p>
+    <pre id="answer" role="status">The answer comes here.</pre>
+
+    <h2>What the answer means</h2>
+    <table>
+        <tr><th>score</th><td>0 to 100. From 25 on suspicious, from 50 on likely a scam</td></tr>
+        <tr><th>signs</th><td>Every warning sign, with the words that caused it and a reason</td></tr>
+        <tr><th>model</th><td>How much it looks like known spam, from 0 to 1. Empty when the model knows too few of the words</td></tr>
+        <tr><th>contacts</th><td>Phone numbers and UPI addresses for a report</td></tr>
+    </table>
+
+    <h2>How good is the model?</h2>
+    <p>It was tested on {{ report.tested }} messages it had never seen: {{ "%.1f"|format(report.accuracy * 100) }}% right answers, {{ report.spam_found }} of {{ report.spam_found + report.spam_missed }} spam messages found, and {{ report.false_alarms }} false alarms. The messages are in English and about 15 years old, so expect it to miss new tricks.</p>
+
+    <script>
+        document.getElementById('example').textContent = `curl -X POST ${location.origin}/api/v1/check \\
+  -H "Content-Type: application/json" \\
+  -d '{"text": "You won a prize"}'`;
+        document.getElementById('send').addEventListener('click', async () => {
+            const answer = document.getElementById('answer');
+            answer.textContent = 'Checking...';
+            try {
+                const response = await fetch('/api/v1/check', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: document.getElementById('text').value }),
+                });
+                answer.textContent = JSON.stringify(await response.json(), null, 2);
+            } catch {
+                answer.textContent = 'The server could not be reached.';
+            }
+        });
+    </script>
+</body>
+
+</html>

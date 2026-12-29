@@ -1,0 +1,4 @@
+# Only for matching faces. Needs CMake and a C++ compiler.
+-r requirements.txt
+setuptools<81
+face_recognition==1.3.0
